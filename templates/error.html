@@ -1,19 +1,15 @@
 {% extends "layout.html" %}
 
-{% block title %}{{ code }} — {{ title }} | Nocel{% endblock %}
+{% block title %}{{ code }} - {{ title }}{% endblock %}
 
 {% block content %}
-<div class="text-center py-4 mx-auto" style="max-width: 460px;">
+<div class="text-center py-4 mx-auto" style="max-width: 440px;">
     <div class="mb-3">
-        <div class="d-inline-flex align-items-center justify-content-center rounded-circle"
-             style="width: 68px; height: 68px; background: {% if show_private_unlock %}var(--accent-soft){% else %}var(--danger-soft){% endif %}; color: {% if show_private_unlock %}var(--accent){% else %}var(--danger){% endif %};">
-            <i class="bi {% if show_private_unlock %}bi-shield-lock-fill{% elif code == 404 %}bi-search{% elif code == 429 %}bi-hourglass-split{% else %}bi-exclamation-triangle-fill{% endif %} fs-2"></i>
+        <div class="rounded-circle d-inline-flex align-items-center justify-content-center {% if show_private_unlock %}bg-primary bg-opacity-10 text-primary{% else %}bg-danger bg-opacity-10 text-danger{% endif %}"
+             style="width: 60px; height: 60px;">
+            <i class="bi {% if show_private_unlock %}bi-shield-lock-fill{% elif code == 404 %}bi-search{% elif code == 429 %}bi-hourglass-split{% else %}bi-exclamation-triangle-fill{% endif %} fs-3"></i>
         </div>
     </div>
-
-    {% if not show_private_unlock %}
-    <div class="small font-mono fw-bold text-muted mb-1">ERROR {{ code }}</div>
-    {% endif %}
 
     <h1 class="h4 fw-bold mb-2">{{ title }}</h1>
     <p class="text-muted small mb-4">{{ message }}</p>
@@ -22,20 +18,17 @@
     <div class="surface-card p-4 text-start mb-4">
         <form method="POST" action="{{ url_for('access_private') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <label for="unlockCodeInput" class="form-label small fw-semibold">Kode Akses Sesi Private</label>
             <input type="text" id="unlockCodeInput" name="private_code"
                    class="form-control form-control-lg text-center font-mono fw-bold mb-3"
                    value="{{ prefill_session_name ~ '-' if prefill_session_name else '' }}"
-                   placeholder="nama_sesi-kode" autocomplete="off" spellcheck="false" required autofocus>
-            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
-                <i class="bi bi-unlock-fill me-1"></i> Buka Sesi Private
+                   placeholder="KODE-SESI" autocomplete="off" spellcheck="false" required autofocus>
+            <button type="submit" class="btn btn-primary w-100 py-2">
+                <i class="bi bi-unlock-fill me-1"></i> Masuk Sesi
             </button>
         </form>
     </div>
     {% endif %}
 
-    <a href="{{ url_for('index') }}" class="btn btn-soft-secondary px-4">
-        <i class="bi bi-house-door me-1"></i> Kembali ke Beranda
-    </a>
+    <a href="{{ url_for('index') }}" class="btn btn-soft-secondary px-4">Kembali ke Home</a>
 </div>
 {% endblock %}

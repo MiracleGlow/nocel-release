@@ -1,21 +1,12 @@
 {% extends "layout.html" %}
 
-{% block title %}Offline — Nocel{% endblock %}
+{% block title %}Offline - Nocel{% endblock %}
 
 {% block content %}
-<div class="text-center py-5 mx-auto" style="max-width: 420px;">
-    <div class="mb-3">
-        <div class="d-inline-flex align-items-center justify-content-center rounded-circle"
-             style="width: 68px; height: 68px; background: var(--warning-soft); color: var(--warning);">
-            <i class="bi bi-wifi-off fs-2"></i>
-        </div>
-    </div>
-    <h1 class="h4 fw-bold mb-2">Koneksi Terputus</h1>
-    <p class="text-muted small mb-4">
-        Anda sedang offline. Periksa koneksi internet Anda lalu coba muat ulang halaman.
-    </p>
-    <button type="button" class="btn btn-primary px-4" data-reload-page>
-        <i class="bi bi-arrow-clockwise me-1"></i> Coba Lagi
-    </button>
+<div class="text-center py-5 mx-auto" style="max-width: 400px;">
+    <i class="bi bi-wifi-off fs-1 text-muted mb-3 d-block"></i>
+    <h1 class="h4 fw-bold mb-2">Anda Sedang Offline</h1>
+    <p class="text-muted small mb-4">Periksa koneksi internet Anda lalu coba lagi.</p>
+    <button type="button" class="btn btn-primary px-4" data-reload-page>Coba Lagi</button>
 </div>
 {% endblock %}

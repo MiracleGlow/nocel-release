@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>{% block title %}Nocel — Catatan & Transfer File Instan{% endblock %}</title>
-    <meta name="description" content="Berbagi catatan dan file secara instan antar perangkat dengan penghapusan otomatis.">
+    <title>{% block title %}Nocel{% endblock %}</title>
+    <meta name="description" content="Berbagi catatan dan file secara instan antar perangkat.">
     <meta name="theme-color" content="#ffffff">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -30,17 +30,14 @@
 <body class="d-flex flex-column h-100">
 
     <!-- Navbar Sticky -->
-    <header class="app-header sticky-top">
-        <nav class="container d-flex justify-content-between align-items-center py-2" style="max-width: 892px;">
-            <a href="{{ url_for('index') }}" class="text-decoration-none d-flex align-items-center gap-2">
-                <span class="brand-mark">
-                    <i class="bi bi-journal-bookmark-fill"></i>
-                </span>
+    <header class="app-header sticky-top shadow-sm">
+        <nav class="container d-flex justify-content-between align-items-center py-2" style="max-width: 832px;">
+            <a href="{{ url_for('index') }}" class="text-decoration-none d-flex align-items-center text-primary">
+                <i class="bi bi-journal-bookmark-fill me-2 fs-4"></i>
                 <span class="brand-title">Nocel</span>
-                <span class="brand-pill d-none d-sm-inline-block">Temp Share</span>
             </a>
 
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1">
                 <button type="button" id="themeToggleBtn" class="btn btn-ghost btn-icon-only"
                     title="Ganti tema" aria-label="Ganti tema">
                     <i class="bi bi-moon-stars-fill"></i>
@@ -53,10 +50,10 @@
         </nav>
     </header>
 
-    <!-- Hidden Flash Triggers for Toast System + Fallback Inline Alerts -->
+    <!-- Flash Alerts -->
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-        <div class="container mt-3" style="max-width: 860px;">
+        <div class="container mt-3" style="max-width: 800px;">
             {% for category, message in messages %}
             {% set alert_cat = category if category in ['success', 'danger', 'warning', 'info'] else 'info' %}
             <div class="alert alert-{{ alert_cat }} alert-dismissible fade show border-0 shadow-sm small d-flex align-items-center gap-2 mb-2 js-flash-message"
@@ -79,10 +76,8 @@
 
     <!-- Footer -->
     <footer class="app-footer mt-auto py-3 text-center">
-        <div class="container d-flex flex-column flex-sm-row justify-content-center align-items-center gap-2 small">
-            <span>&copy; {{ current_year }} Nocel PWA by <strong>muktivalabs</strong></span>
-            <span class="d-none d-sm-inline opacity-50">•</span>
-            <span class="opacity-75">Sesi &amp; file terhapus otomatis setelah kedaluwarsa</span>
+        <div class="container">
+            <small class="text-muted">&copy; {{ current_year }} Nocel PWA by <strong>muktivalabs</strong></small>
         </div>
     </footer>
 
