@@ -1,0 +1,90 @@
+{% extends "layout.html" %}
+
+{% block title %}Buat Sesi {{ 'Private' if session_type == 'private' else 'Publik' }} — Nocel{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+    <a href="{{ url_for('index') }}" class="btn btn-soft-secondary btn-icon-only" aria-label="Kembali ke beranda">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+    <div>
+        <h1 class="h4 mb-0 fw-bold">
+            Buat Sesi {{ 'Private' if session_type == 'private' else 'Publik' }}
+        </h1>
+        <p class="text-muted small mb-0">Pilih nama dan durasi aktif sesi Anda.</p>
+    </div>
+</div>
+
+<!-- Segmented Type Switcher -->
+<div class="segmented-control mb-4">
+    <a href="{{ url_for('new_session', session_type='public') }}"
+       class="segmented-link {% if session_type == 'public' %}active{% endif %}">
+        <i class="bi bi-globe2 me-1"></i> Sesi Publik
+    </a>
+    <a href="{{ url_for('new_session', session_type='private') }}"
+       class="segmented-link {% if session_type == 'private' %}active{% endif %}">
+        <i class="bi bi-shield-lock me-1"></i> Sesi Private
+    </a>
+</div>
+
+{% if session_type == 'private' %}
+<div class="alert alert-warning border-0 bg-warning bg-opacity-10 d-flex align-items-start gap-2 rounded-3 mb-4 small">
+    <i class="bi bi-shield-lock-fill text-warning fs-5 mt-1 flex-shrink-0"></i>
+    <div>
+        <strong>Dilindungi Kode Akses &amp; Enkripsi Hash:</strong>
+        Sesi private tidak muncul di daftar publik. Hanya pengguna dengan kode akses atau tautan QR unik yang dapat membukanya.
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info border-0 bg-primary bg-opacity-10 d-flex align-items-start gap-2 rounded-3 mb-4 small">
+    <i class="bi bi-info-circle-fill text-primary fs-5 mt-1 flex-shrink-0"></i>
+    <div>
+        <strong>Sesi Publik:</strong>
+        Siapa saja dapat menemukan dan membuka sesi ini dari beranda. Jangan simpan data sensitif di sesi publik.
+    </div>
+</div>
+{% endif %}
+
+<div class="surface-card p-4">
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="mb-3">
+            <label for="sessionName" class="form-label fw-semibold small">Nama Sesi</label>
+            <input type="text" class="form-control form-control-lg" id="sessionName" name="session_name"
+                   value="{{ entered_name or '' }}" placeholder="contoh: tugas-kuliah"
+                   minlength="2" maxlength="60" autocomplete="off" required autofocus>
+            <div class="form-text d-flex align-items-center gap-1 mt-1 small">
+                <i class="bi bi-link-45deg"></i>
+                <span>Slug: <code class="font-mono" id="slugPreview">nama_sesi</code></span>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label fw-semibold small d-block mb-2">
+                <i class="bi bi-clock-history me-1"></i> Durasi Otomatis Terhapus
+            </label>
+            <div class="lifetime-pill-group">
+                {% for h in allowed_lifetimes %}
+                <div>
+                    <input type="radio" class="lifetime-pill-input" name="lifetime_hours"
+                           id="life-{{ h }}" value="{{ h }}"
+                           {% if h == selected_lifetime %}checked{% endif %}>
+                    <label class="lifetime-pill-label" for="life-{{ h }}">
+                        {{ h }} Jam
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="form-text small mt-1">
+                Semua catatan &amp; file akan dihapus permanen setelah waktu habis.
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+            <i class="bi bi-check2-circle me-1"></i>
+            Buat Sesi {{ 'Private' if session_type == 'private' else 'Publik' }}
+        </button>
+    </form>
+</div>
+{% endblock %}

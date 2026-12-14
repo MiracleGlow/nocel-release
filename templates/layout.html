@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id" class="h-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{% block title %}Nocel — Catatan & Transfer File Instan{% endblock %}</title>
+    <meta name="description" content="Berbagi catatan dan file secara instan antar perangkat dengan penghapusan otomatis.">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <!-- Pre-paint theme initialization (external, CSP-compliant) -->
+    <script src="{{ url_for('static', filename='js/theme-init.js') }}"></script>
+
+    <!-- Bootstrap 5.3 & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+
+    <!-- PWA Icons -->
+    <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-512.png') }}">
+</head>
+<body class="d-flex flex-column h-100">
+
+    <!-- Navbar Sticky -->
+    <header class="app-header sticky-top">
+        <nav class="container d-flex justify-content-between align-items-center py-2" style="max-width: 892px;">
+            <a href="{{ url_for('index') }}" class="text-decoration-none d-flex align-items-center gap-2">
+                <span class="brand-mark">
+                    <i class="bi bi-journal-bookmark-fill"></i>
+                </span>
+                <span class="brand-title">Nocel</span>
+                <span class="brand-pill d-none d-sm-inline-block">Temp Share</span>
+            </a>
+
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" id="themeToggleBtn" class="btn btn-ghost btn-icon-only"
+                    title="Ganti tema" aria-label="Ganti tema">
+                    <i class="bi bi-moon-stars-fill"></i>
+                </button>
+                <a href="{{ url_for('index') }}" class="btn btn-ghost btn-icon-only"
+                    title="Beranda" aria-label="Beranda">
+                    <i class="bi bi-house-door-fill"></i>
+                </a>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Hidden Flash Triggers for Toast System + Fallback Inline Alerts -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="container mt-3" style="max-width: 860px;">
+            {% for category, message in messages %}
+            {% set alert_cat = category if category in ['success', 'danger', 'warning', 'info'] else 'info' %}
+            <div class="alert alert-{{ alert_cat }} alert-dismissible fade show border-0 shadow-sm small d-flex align-items-center gap-2 mb-2 js-flash-message"
+                 role="alert" data-category="{{ alert_cat }}" data-message="{{ message }}">
+                <i class="bi {% if alert_cat == 'success' %}bi-check-circle-fill{% elif alert_cat == 'danger' %}bi-exclamation-triangle-fill{% elif alert_cat == 'warning' %}bi-exclamation-circle-fill{% else %}bi-info-circle-fill{% endif %}"></i>
+                <span>{{ message }}</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <main class="flex-shrink-0 mb-4">
+        <div class="app-container mt-3 mt-md-4">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer mt-auto py-3 text-center">
+        <div class="container d-flex flex-column flex-sm-row justify-content-center align-items-center gap-2 small">
+            <span>&copy; {{ current_year }} Nocel PWA by <strong>muktivalabs</strong></span>
+            <span class="d-none d-sm-inline opacity-50">•</span>
+            <span class="opacity-75">Sesi &amp; file terhapus otomatis setelah kedaluwarsa</span>
+        </div>
+    </footer>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

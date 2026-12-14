@@ -1,0 +1,207 @@
+{% extends "layout.html" %}
+
+{% block title %}Nocel — Catatan & Transfer File Instan{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="mb-4">
+    <div class="mb-2">
+        <span class="hero-badge">
+            <i class="bi bi-lightning-charge-fill"></i>
+            Auto-hapus • Hingga {{ max_storage_mb }} MB/sesi
+        </span>
+    </div>
+    <h1 class="h3 fw-bold mb-1">Bagikan Catatan &amp; File Instan</h1>
+    <p class="text-muted small mb-4">
+        Pindahkan teks, tautan, gambar, atau dokumen antar perangkat tanpa perlu login.
+    </p>
+
+    <!-- Action Cards (3 clear quick actions) -->
+    <div class="row g-2 g-md-3 mb-4">
+        <div class="col-6 col-md-4">
+            <a href="{{ url_for('new_session', session_type='public') }}" class="action-tile action-tile-primary">
+                <div class="action-tile-icon">
+                    <i class="bi bi-plus-lg"></i>
+                </div>
+                <div>
+                    <div class="fw-bold small">Sesi Publik</div>
+                    <div class="action-tile-sub">Terlihat di beranda</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-4">
+            <a href="{{ url_for('new_session', session_type='private') }}" class="action-tile action-tile-private">
+                <div class="action-tile-icon">
+                    <i class="bi bi-shield-lock-fill"></i>
+                </div>
+                <div>
+                    <div class="fw-bold small">Buat Private</div>
+                    <div class="action-tile-sub">Kode unik &amp; QR</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-md-4">
+            <button type="button" class="action-tile action-tile-outline w-100"
+                data-bs-toggle="modal" data-bs-target="#privateAccessModal">
+                <div class="action-tile-icon">
+                    <i class="bi bi-key-fill"></i>
+                </div>
+                <div>
+                    <div class="fw-bold small">Masuk Private</div>
+                    <div class="action-tile-sub">Masukkan kode akses</div>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Search Bar -->
+    <form method="GET" action="{{ url_for('index') }}" class="mb-4">
+        <div class="input-group">
+            <span class="input-group-text border-end-0">
+                <i class="bi bi-search text-muted"></i>
+            </span>
+            <input type="search" name="q" class="form-control border-start-0 ps-0 shadow-none"
+                placeholder="Cari sesi publik..." value="{{ search_query or '' }}" aria-label="Cari sesi publik">
+            {% if search_query %}
+            <a href="{{ url_for('index') }}" class="btn btn-soft-secondary" title="Hapus pencarian" aria-label="Hapus pencarian">
+                <i class="bi bi-x-lg"></i>
+            </a>
+            {% endif %}
+            <button class="btn btn-primary px-3" type="submit">Cari</button>
+        </div>
+    </form>
+</div>
+
+<!-- Public Sessions Header -->
+<div class="d-flex justify-content-between align-items-center mb-2 px-1">
+    <h2 class="h6 text-uppercase text-muted fw-bold mb-0 ls-1">
+        Sesi Publik Aktif
+    </h2>
+    <span class="meta-chip">
+        <i class="bi bi-collection"></i> {{ total_sessions }} sesi
+    </span>
+</div>
+
+<!-- Public Sessions List -->
+{% if sessions %}
+<div class="surface-card overflow-hidden">
+    {% for s in sessions %}
+    <a href="{{ url_for('edit_session', session_type='public', session_name=s.name) }}"
+        class="session-list-item">
+        <div class="d-flex align-items-center gap-3 overflow-hidden">
+            <div class="session-avatar">
+                <i class="bi bi-journal-text"></i>
+            </div>
+            <div class="overflow-hidden">
+                <div class="fw-semibold text-truncate">{{ s.name }}</div>
+                <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                    <span class="meta-chip">
+                        <i class="bi bi-sticky"></i> {{ s.note_count }} catatan
+                    </span>
+                    <span class="meta-chip">
+                        <i class="bi bi-paperclip"></i> {{ s.file_count }} file
+                    </span>
+                    {% if s.total_bytes > 0 %}
+                    <span class="meta-chip font-mono">{{ s.total_human }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+            <span class="meta-chip {% if s.remaining.urgent %}urgent{% endif %}" title="Sisa waktu aktif">
+                <i class="bi bi-clock"></i>
+                <span data-expires-iso="{{ s.remaining.iso }}">{{ s.remaining.label }}</span>
+            </span>
+            <i class="bi bi-chevron-right text-muted small"></i>
+        </div>
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="mb-3">
+        <i class="bi bi-inbox text-muted" style="font-size: 2.75rem;"></i>
+    </div>
+    {% if search_query %}
+    <p class="fw-medium mb-1">Tidak ditemukan hasil untuk "{{ search_query }}"</p>
+    <p class="text-muted small mb-3">Coba kata kunci lain atau buat sesi baru.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-sm btn-soft-primary px-3">Reset Pencarian</a>
+    {% else %}
+    <p class="fw-medium mb-1">Belum ada sesi publik aktif</p>
+    <p class="text-muted small mb-3">Mulai dengan membuat sesi publik atau private di atas.</p>
+    <a href="{{ url_for('new_session', session_type='public') }}" class="btn btn-sm btn-primary px-3">
+        <i class="bi bi-plus-lg me-1"></i> Buat Sesi Pertama
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Smart Windowed Pagination -->
+{% if total_pages > 1 %}
+<nav aria-label="Navigasi halaman" class="mt-4">
+    <ul class="pagination justify-content-center pagination-sm mb-0">
+        <li class="page-item {% if current_page == 1 %}disabled{% endif %}">
+            <a class="page-link"
+               href="{{ url_for('index', page=current_page-1, q=search_query or None) }}"
+               aria-label="Sebelumnya">&laquo;</a>
+        </li>
+        {% for p in pagination_window %}
+            {% if p is none %}
+            <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+            {% else %}
+            <li class="page-item {% if p == current_page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('index', page=p, q=search_query or None) }}">{{ p }}</a>
+            </li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {% if current_page == total_pages %}disabled{% endif %}">
+            <a class="page-link"
+               href="{{ url_for('index', page=current_page+1, q=search_query or None) }}"
+               aria-label="Berikutnya">&raquo;</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+<!-- Modal Akses Sesi Private -->
+<div class="modal fade" id="privateAccessModal" tabindex="-1" aria-labelledby="privateAccessModalLabel"
+     aria-hidden="true" data-auto-open="{{ '1' if open_private else '0' }}">
+    <div class="modal-dialog modal-dialog-centered px-3">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="privateAccessModalLabel">
+                    <i class="bi bi-shield-lock-fill text-primary"></i>
+                    Akses Sesi Private
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body pt-2 pb-4">
+                <p class="text-muted small mb-3">
+                    Masukkan kode unik sesi private Anda (format <code class="font-mono">nama_sesi-kode</code>).
+                </p>
+
+                <div class="alert alert-danger small py-2 px-3 d-none mb-3" id="privateAccessError" role="alert"></div>
+
+                <form method="POST" action="{{ url_for('access_private') }}" data-ajax-private="1">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <input type="text" name="private_code"
+                            class="form-control form-control-lg text-center fw-bold font-mono letter-spacing-1"
+                            placeholder="nama-a1b2c3d4e5f6" autocomplete="off" spellcheck="false" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                        <i class="bi bi-unlock-fill me-1"></i> Buka Sesi Private
+                    </button>
+                </form>
+
+                <div class="modal-separator"><span>Belum punya sesi?</span></div>
+
+                <a href="{{ url_for('new_session', session_type='private') }}"
+                    class="btn btn-soft-secondary w-100 fw-semibold">
+                    <i class="bi bi-plus-circle me-1"></i> Buat Sesi Private Baru
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

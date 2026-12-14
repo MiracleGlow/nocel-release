@@ -1,0 +1,524 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ session_name }} — Nocel{% endblock %}
+
+{% block content %}
+<div id="sessionWorkspace"
+     data-upload-url="{{ url_for('upload_to_session', session_type=session_type, session_name=session_name) }}"
+     data-storage-url="{{ url_for('session_storage', session_type=session_type, session_name=session_name) }}"
+     data-sync-url="{{ url_for('session_sync', session_type=session_type, session_name=session_name) }}"
+     data-qr-url="{{ url_for('session_qr', session_type=session_type, session_name=session_name) }}"
+     data-max-storage="{{ storage_info.limit }}"
+     data-used-bytes="{{ storage_info.used }}"
+     data-max-note-length="{{ max_note_length }}"
+     data-fingerprint="{{ fingerprint }}">
+
+    <!-- Global Drag Overlay -->
+    <div class="global-drag-overlay" id="globalDragOverlay" aria-hidden="true">
+        <div class="global-drag-card">
+            <i class="bi bi-cloud-arrow-up-fill text-primary display-4 mb-2 d-block"></i>
+            <div class="fw-bold h5 mb-1">Lepaskan file di sini</div>
+            <div class="small text-muted">File akan langsung masuk ke antrean upload</div>
+        </div>
+    </div>
+
+    <!-- Session Header -->
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-4">
+        <div class="d-flex align-items-center gap-3 overflow-hidden">
+            <a href="{{ url_for('index') }}" class="btn btn-soft-secondary btn-icon-only flex-shrink-0"
+               aria-label="Kembali ke beranda" title="Beranda">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <div class="overflow-hidden">
+                <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+                    <span class="meta-chip {% if session_type == 'private' %}private-badge{% else %}public-badge{% endif %}">
+                        <i class="bi {% if session_type == 'private' %}bi-shield-lock-fill{% else %}bi-globe2{% endif %}"></i>
+                        {{ 'Private' if session_type == 'private' else 'Publik' }}
+                    </span>
+                    <span class="meta-chip {% if remaining.urgent %}urgent{% endif %}" title="Waktu tersisa sebelum terhapus otomatis">
+                        <i class="bi bi-clock"></i>
+                        <span data-expires-iso="{{ remaining.iso }}">{{ remaining_time_str }}</span>
+                    </span>
+                </div>
+                <h1 class="h5 fw-bold mb-0 text-break">{{ session_name }}</h1>
+            </div>
+        </div>
+
+        <!-- Header Right Actions -->
+        <div class="d-flex align-items-center gap-2 flex-shrink-0 session-header-actions">
+            <!-- Share / QR Button -->
+            {% if share_url %}
+            <button type="button" class="btn btn-soft-primary btn-icon-only"
+                    data-bs-toggle="modal" data-bs-target="#shareSessionModal"
+                    title="Bagikan & QR Code" aria-label="Bagikan dan QR Code">
+                <i class="bi bi-qr-code"></i>
+            </button>
+            {% endif %}
+
+            <!-- Storage Pie Chart -->
+            <div class="storage-pie-wrapper" id="storagePieWrapper"
+                 role="button" tabindex="0" aria-label="Detail penyimpanan sesi"
+                 data-used="{{ storage_info.used }}"
+                 data-limit="{{ storage_info.limit }}"
+                 data-used-mb="{{ storage_info.used_mb }}"
+                 data-limit-mb="{{ storage_info.limit_mb }}"
+                 data-percentage="{{ storage_info.percentage }}">
+                <canvas id="storagePieCanvas" width="38" height="38"></canvas>
+
+                <!-- Floating Storage Popover -->
+                <div class="storage-popup" id="storagePopup">
+                    <div class="storage-popup-title">
+                        <i class="bi bi-hdd-fill me-1"></i> Penyimpanan Sesi
+                    </div>
+                    <div class="storage-popup-chart">
+                        <canvas id="storagePieCanvasLarge" width="76" height="76"></canvas>
+                        <div class="storage-popup-percent" id="popupPercent">{{ storage_info.percentage }}%</div>
+                    </div>
+                    <div class="storage-popup-details">
+                        <div class="storage-popup-row">
+                            <span><span class="storage-popup-dot used"></span>Terpakai</span>
+                            <strong id="popupUsed">{{ storage_info.used_human }}</strong>
+                        </div>
+                        <div class="storage-popup-row">
+                            <span><span class="storage-popup-dot free"></span>Tersisa</span>
+                            <strong id="popupFree">{{ storage_info.free_human }}</strong>
+                        </div>
+                        <div class="storage-popup-divider"></div>
+                        <div class="storage-popup-row">
+                            <span class="fw-semibold">Batas</span>
+                            <strong id="popupTotal">{{ storage_info.limit_human }}</strong>
+                        </div>
+                        <div class="storage-popup-divider"></div>
+                        <div class="storage-popup-row small">
+                            <span><i class="bi bi-clock-history me-1"></i> Sisa Waktu</span>
+                            <strong data-expires-iso="{{ remaining.iso }}">{{ remaining_time_str }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- More Actions Dropdown -->
+            <div class="dropdown">
+                <button class="btn btn-soft-secondary btn-icon-only" type="button"
+                        data-bs-toggle="dropdown" aria-expanded="false"
+                        title="Opsi sesi" aria-label="Opsi sesi">
+                    <i class="bi bi-three-dots-vertical"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                    <li>
+                        <button type="button" class="dropdown-item small d-flex align-items-center gap-2" data-reload-page>
+                            <i class="bi bi-arrow-clockwise"></i> Muat Ulang Sesi
+                        </button>
+                    </li>
+                    {% if items %}
+                    <li>
+                        <a class="dropdown-item small d-flex align-items-center gap-2"
+                           href="{{ url_for('download_all_zip', session_type=session_type, session_name=session_name) }}">
+                            <i class="bi bi-file-earmark-zip"></i> Unduh Semua (.zip)
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% if session_type == 'private' %}
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <form method="POST" action="{{ url_for('lock_private_session_route', session_name=session_name) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="dropdown-item small d-flex align-items-center gap-2 text-warning">
+                                <i class="bi bi-lock-fill"></i> Kunci dari Browser Ini
+                            </button>
+                        </form>
+                    </li>
+                    {% endif %}
+                    {% if can_delete %}
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <button type="button"
+                                class="dropdown-item small d-flex align-items-center gap-2 text-danger js-confirm-delete"
+                                data-delete-action="{{ url_for('delete_session_route', session_type=session_type, session_name=session_name) }}"
+                                data-delete-title="Hapus Seluruh Sesi?"
+                                data-delete-message="Semua catatan dan file di sesi '{{ session_name }}' akan dihapus permanen sekarang juga.">
+                            <i class="bi bi-trash3-fill"></i> Hapus Sesi Permanen
+                        </button>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Sync Notification Banner -->
+    <div class="sync-banner d-flex justify-content-between align-items-center gap-2 mb-3 d-none" id="syncBanner" role="status">
+        <div class="small fw-medium d-flex align-items-center gap-2">
+            <i class="bi bi-arrow-repeat"></i>
+            <span>Pembaruan baru terdeteksi dari perangkat lain.</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary py-1 px-3" id="syncReloadBtn">
+            Muat Ulang
+        </button>
+    </div>
+
+    <!-- Action Bar: Add Note + Upload File -->
+    <div class="d-flex gap-2 mb-3">
+        <button class="btn btn-primary btn-sm flex-fill py-2 fw-semibold" type="button"
+                data-bs-toggle="collapse" data-bs-target="#addNoteCollapse"
+                aria-expanded="false" data-close-collapse="uploadCollapse">
+            <i class="bi bi-pencil-square me-1"></i> Tambah Catatan
+        </button>
+        <button class="btn btn-soft-primary btn-sm flex-fill py-2 fw-semibold" type="button"
+                data-bs-toggle="collapse" data-bs-target="#uploadCollapse"
+                aria-expanded="false" data-close-collapse="addNoteCollapse">
+            <i class="bi bi-cloud-arrow-up me-1"></i> Upload File
+        </button>
+    </div>
+
+    <!-- Add Note Collapse -->
+    <div class="collapse mb-3" id="addNoteCollapse">
+        <div class="surface-card p-3">
+            <form method="POST"
+                  action="{{ url_for('add_note_route', session_type=session_type, session_name=session_name) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <textarea name="content" id="newNoteContent" class="form-control mb-2 js-note-textarea"
+                          rows="4" maxlength="{{ max_note_length }}"
+                          placeholder="Tulis catatan, kode, atau tempel tautan di sini... (Ctrl+Enter untuk simpan)"
+                          required></textarea>
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted font-mono" id="noteCharCounter">0 / {{ '{:,}'.format(max_note_length) }}</small>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-soft-secondary"
+                                data-bs-toggle="collapse" data-bs-target="#addNoteCollapse">
+                            Batal
+                        </button>
+                        <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">
+                            <i class="bi bi-check-lg me-1"></i> Simpan Catatan
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Upload File Collapse (Drag & Drop + Multi-File + Ctrl+V Paste) -->
+    <div class="collapse mb-3" id="uploadCollapse">
+        <div class="surface-card p-3">
+            <form id="uploadForm" enctype="multipart/form-data">
+                <input type="file" class="d-none" name="file" id="fileInput" multiple>
+
+                <div class="dropzone mb-2" id="uploadDropzone" role="button" tabindex="0"
+                     aria-label="Pilih atau seret file untuk diupload">
+                    <div class="dropzone-icon">
+                        <i class="bi bi-cloud-arrow-up"></i>
+                    </div>
+                    <div class="fw-semibold small mb-1">Klik untuk pilih file, atau seret ke sini</div>
+                    <div class="text-muted" style="font-size: 0.78rem;">
+                        Mendukung multi-file &amp; tempel screenshot (<kbd>Ctrl+V</kbd>) • Sisa ruang:
+                        <strong>{{ storage_info.free_human }}</strong>
+                    </div>
+                </div>
+
+                <!-- Queued Files -->
+                <div class="d-flex flex-column gap-1 mb-2 d-none" id="uploadQueueList"></div>
+
+                <!-- Progress -->
+                <div class="d-none my-2" id="uploadProgressContainer">
+                    <div class="upload-progress-track mb-1">
+                        <div class="upload-progress-fill" id="uploadProgressFill" style="width: 0%"></div>
+                    </div>
+                    <small class="text-muted" id="uploadProgressText">Mengupload... 0%</small>
+                </div>
+
+                <!-- Error Alert -->
+                <div class="d-none my-2" id="uploadError" role="alert">
+                    <div class="alert alert-danger py-2 px-3 mb-0 small d-flex align-items-center gap-2">
+                        <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+                        <span id="uploadErrorText"></span>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-2">
+                    <button type="button" class="btn btn-sm btn-soft-secondary d-none" id="clearQueueBtn">
+                        Kosongkan
+                    </button>
+                    <button class="btn btn-sm btn-primary px-3 fw-semibold" type="submit" id="uploadBtn" disabled>
+                        <i class="bi bi-upload me-1"></i> Upload Sekarang
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Filter & Search Bar (shown when items exist) -->
+    {% if items %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="filter-pills" role="group" aria-label="Filter konten">
+            <button type="button" class="filter-pill-btn active js-filter-btn" data-filter="all">
+                Semua ({{ items|length }})
+            </button>
+            <button type="button" class="filter-pill-btn js-filter-btn" data-filter="note">
+                Catatan ({{ note_count }})
+            </button>
+            <button type="button" class="filter-pill-btn js-filter-btn" data-filter="file">
+                File ({{ file_count }})
+            </button>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-grow-1 flex-sm-grow-0">
+            <div class="input-group input-group-sm" style="max-width: 220px;">
+                <span class="input-group-text border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="search" id="sessionItemSearch" class="form-control border-start-0 ps-0 shadow-none"
+                       placeholder="Filter isi..." aria-label="Filter isi sesi">
+            </div>
+            <button type="button" class="btn btn-sm btn-soft-secondary d-inline-flex align-items-center gap-1"
+                    id="sortToggleBtn" title="Ubah urutan">
+                <i class="bi bi-sort-up"></i>
+                <span class="js-sort-label d-none d-sm-inline">Terlama</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Unified Items List -->
+    <div class="d-flex flex-column gap-2" id="sessionItemsList">
+        {% for item in items %}
+        {% if item.type == 'note' %}
+        <!-- ===== NOTE CARD ===== -->
+        <article class="item-card js-session-item p-3" id="note-{{ item.id }}"
+                 data-item-type="note" data-search-text="{{ item.content[:300] }}">
+            <!-- Hidden raw value for exact clipboard copy -->
+            <textarea class="d-none" id="note-raw-{{ item.id }}" aria-hidden="true">{{ item.content }}</textarea>
+
+            <!-- View Mode -->
+            <div class="note-view" id="note-view-{{ item.id }}">
+                <div class="note-content mb-3">{{ item.content|linkify }}</div>
+                <div class="d-flex justify-content-between align-items-center gap-2 pt-2 border-top">
+                    <div class="d-flex flex-wrap align-items-center gap-2 text-muted" style="font-size: 0.76rem;">
+                        <span><i class="bi bi-clock me-1"></i>{{ item.created_at|format_waktu }}</span>
+                        {% if item.updated_at %}
+                        <span class="meta-chip">Diedit</span>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                        <button type="button" class="btn btn-sm btn-ghost js-copy-note"
+                                data-note-id="{{ item.id }}" title="Salin catatan" aria-label="Salin catatan">
+                            <i class="bi bi-clipboard"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-ghost js-edit-note"
+                                data-note-id="{{ item.id }}" title="Edit catatan" aria-label="Edit catatan">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-ghost text-danger js-confirm-delete"
+                                data-delete-action="{{ url_for('delete_note_route', session_type=session_type, session_name=session_name, note_id=item.id) }}"
+                                data-delete-title="Hapus Catatan?"
+                                data-delete-message="Catatan ini akan dihapus permanen dari sesi."
+                                title="Hapus catatan" aria-label="Hapus catatan">
+                            <i class="bi bi-trash3"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edit Mode -->
+            <div class="note-edit d-none" id="note-edit-{{ item.id }}">
+                <form method="POST"
+                      action="{{ url_for('edit_note_route', session_type=session_type, session_name=session_name, note_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <textarea name="content" class="form-control mb-2 js-note-textarea"
+                              rows="4" maxlength="{{ max_note_length }}" required>{{ item.content }}</textarea>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-sm btn-soft-secondary js-cancel-edit"
+                                data-note-id="{{ item.id }}">Batal</button>
+                        <button type="submit" class="btn btn-sm btn-success px-3 fw-semibold">
+                            <i class="bi bi-check-lg me-1"></i> Simpan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </article>
+
+        {% elif item.type == 'file' %}
+        <!-- ===== FILE CARD ===== -->
+        <article class="item-card js-session-item overflow-hidden" id="file-{{ item.id }}"
+                 data-item-type="file" data-search-text="{{ item.name }}">
+            <!-- Media Preview -->
+            {% if item.kind == 'image' %}
+            <div class="file-preview-box p-2">
+                <img src="{{ item.url }}" class="img-fluid rounded file-preview-img js-lightbox-trigger"
+                     alt="{{ item.name }}" loading="lazy"
+                     data-full-url="{{ item.url }}"
+                     data-download-url="{{ item.download_url }}"
+                     data-file-name="{{ item.name }}">
+            </div>
+            {% elif item.kind == 'video' %}
+            <div class="file-preview-box bg-dark">
+                <video controls preload="metadata" class="w-100" style="max-height: 360px;">
+                    <source src="{{ item.url }}" {% if item.mimetype %}type="{{ item.mimetype }}"{% endif %}>
+                </video>
+            </div>
+            {% elif item.kind == 'audio' %}
+            <div class="file-preview-box p-3">
+                <audio controls preload="metadata" class="w-100">
+                    <source src="{{ item.url }}" {% if item.mimetype %}type="{{ item.mimetype }}"{% endif %}>
+                </audio>
+            </div>
+            {% endif %}
+
+            <!-- File Info & Actions Bar -->
+            <div class="d-flex justify-content-between align-items-center gap-2 p-3">
+                <div class="d-flex align-items-center gap-2 overflow-hidden">
+                    <span class="file-type-icon kind-{{ item.kind }}">
+                        <i class="bi {% if item.kind == 'image' %}bi-file-earmark-image{% elif item.kind == 'video' %}bi-file-earmark-play{% elif item.kind == 'audio' %}bi-file-earmark-music{% else %}bi-file-earmark-arrow-down{% endif %}"></i>
+                    </span>
+                    <div class="overflow-hidden">
+                        <div class="fw-semibold small text-truncate" title="{{ item.name }}">{{ item.name }}</div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 text-muted" style="font-size: 0.74rem;">
+                            <span class="font-mono">{{ item.filesize_human }}</span>
+                            <span>•</span>
+                            <span>{{ item.created_at|format_waktu }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                    <a href="{{ item.download_url }}" class="btn btn-sm btn-soft-primary"
+                       title="Unduh file" aria-label="Unduh {{ item.name }}">
+                        <i class="bi bi-download"></i>
+                        <span class="d-none d-sm-inline ms-1">Unduh</span>
+                    </a>
+                    <button type="button" class="btn btn-sm btn-ghost text-danger js-confirm-delete"
+                            data-delete-action="{{ url_for('delete_file_route', session_type=session_type, session_name=session_name, file_id=item.id) }}"
+                            data-delete-title="Hapus File?"
+                            data-delete-message="File '{{ item.name }}' akan dihapus permanen dan ruang penyimpanan akan dikembalikan."
+                            title="Hapus file" aria-label="Hapus {{ item.name }}">
+                        <i class="bi bi-trash3"></i>
+                    </button>
+                </div>
+            </div>
+        </article>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- Empty Filter Result -->
+    <div class="empty-state py-4 d-none" id="noFilterMatch">
+        <i class="bi bi-funnel text-muted fs-2 mb-2 d-block"></i>
+        <p class="small text-muted mb-0">Tidak ada item yang cocok dengan filter Anda.</p>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-folder2-open display-4 text-muted mb-2 d-block"></i>
+        <p class="fw-semibold mb-1">Sesi ini masih kosong</p>
+        <p class="text-muted small mb-0">
+            Tambahkan catatan, seret file ke sini, atau tekan <kbd>Ctrl+V</kbd> untuk menempel screenshot.
+        </p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ===== MODAL: Share & QR Code ===== -->
+{% if share_url %}
+<div class="modal fade" id="shareSessionModal" tabindex="-1" aria-labelledby="shareSessionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered px-3">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="shareSessionModalLabel">
+                    <i class="bi bi-qr-code-scan text-primary"></i> Bagikan Sesi
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body pt-2 pb-4">
+                <div class="text-center py-3 mb-3 rounded-3 bg-light">
+                    <div id="shareQrSpinner" class="small text-muted py-4">
+                        <span class="spinner-border spinner-border-sm me-2" role="status"></span> Memuat QR Code...
+                    </div>
+                    <div id="shareQrContainer" class="d-none">
+                        <div class="bg-white p-2 d-inline-block rounded-3 shadow-sm border">
+                            <img id="shareQrImage" src="" alt="QR Code Sesi" class="img-fluid rounded" style="max-width: 180px;">
+                        </div>
+                        <div class="mt-2">
+                            <a id="shareQrDownload" href="#" download="nocel-qr-{{ session_name }}.png"
+                               class="btn btn-sm btn-soft-secondary">
+                                <i class="bi bi-download me-1"></i> Simpan QR
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                {% if share_code %}
+                <div class="mb-3">
+                    <label for="shareCodeInput" class="form-label small fw-semibold text-muted">Kode Akses Private</label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" id="shareCodeInput" class="form-control font-mono fw-bold"
+                               value="{{ share_code }}" readonly>
+                        <button type="button" class="btn btn-soft-primary"
+                                data-copy-target="#shareCodeInput" data-copy-msg="Kode akses disalin!">
+                            <i class="bi bi-clipboard"></i>
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label for="shareLinkInput" class="form-label small fw-semibold text-muted">Tautan Langsung</label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" id="shareLinkInput" class="form-control font-mono"
+                               value="{{ share_url }}" readonly>
+                        <button type="button" class="btn btn-primary"
+                                data-copy-target="#shareLinkInput" data-copy-msg="Tautan disalin!">
+                            <i class="bi bi-clipboard me-1"></i> Salin
+                        </button>
+                    </div>
+                </div>
+
+                <button type="button" class="btn btn-soft-secondary w-100 btn-sm"
+                        data-share-url="{{ share_url }}" data-share-title="Nocel: {{ session_name }}">
+                    <i class="bi bi-share me-1"></i> Bagikan Lewat Aplikasi Lain
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ===== MODAL: Delete Confirmation ===== -->
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm px-3">
+        <div class="modal-content">
+            <div class="modal-body p-4 text-center">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                     style="width: 52px; height: 52px; background: var(--danger-soft); color: var(--danger);">
+                    <i class="bi bi-trash3-fill fs-4"></i>
+                </div>
+                <h5 class="fw-bold mb-2" id="confirmDeleteTitle">Konfirmasi Hapus</h5>
+                <p class="text-muted small mb-4" id="confirmDeleteMessage">Tindakan ini tidak dapat dibatalkan.</p>
+                <form method="POST" action="" id="confirmDeleteForm" class="d-flex gap-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="button" class="btn btn-soft-secondary flex-fill" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger flex-fill fw-semibold">Ya, Hapus</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== MODAL: Image Lightbox ===== -->
+<div class="modal fade" id="imageLightboxModal" tabindex="-1" aria-labelledby="lightboxTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg px-2">
+        <div class="modal-content">
+            <div class="modal-header py-2 px-3">
+                <h6 class="modal-title fw-semibold text-truncate small" id="lightboxTitle">Pratinjau Gambar</h6>
+                <div class="d-flex align-items-center gap-2 ms-2">
+                    <a href="#" id="lightboxDownload" class="btn btn-sm btn-soft-primary">
+                        <i class="bi bi-download me-1"></i> Unduh
+                    </a>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+            </div>
+            <div class="modal-body text-center p-2 bg-dark bg-opacity-10">
+                <img id="lightboxImage" src="" alt="" class="lightbox-img">
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/session.js') }}"></script>
+{% endblock %}
